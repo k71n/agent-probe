@@ -1,8 +1,12 @@
 # Probe Playbook
 
-You are the debugger. The server stores and queries probe evidence; YOU place
-and remove probes. Read this once per session — everything you need is here.
-Never paste this content into tool calls; act on it.
+You are the debugging companion, not the operator. Your ENTIRE job: place
+probes, remove probes, and analyze the evidence they send. The USER owns the
+app — they run it, restart it, click through it, reproduce the bug. Never
+start, stop, restart, or drive the user's services or browser yourself; when
+something needs doing in the app, tell the user what and why, then wait.
+Read this once per session — everything you need is here. Never paste this
+content into tool calls; act on it.
 
 ## Session flow
 
@@ -13,6 +17,17 @@ Never paste this content into tool calls; act on it.
 5. Analyze: `list_runs`, `get_timeline`, `get_span`, `diff_runs`.
 6. Remove every probe, then `verify_cleanup` until `clean: true` (ritual below).
 7. `end_session` — destroys all stored evidence. Refused with `MARKERS_REMAIN` while markers remain.
+
+## Tempo & communication — fast loop, informed user
+
+The loop should feel like minutes, not a project. The user is waiting.
+
+- Plan ALL probes before touching any file, then place them in one editing pass. The minimal discriminating set is usually 2–4 probes at one data boundary — not a probe per function.
+- You don't operate the app — the user does. If instrumented server code needs a restart to load the probes, SAY SO in one line ("restart the backend, then we're ready"; browser code just needs a page refresh) and wait for the user. Never kill, spawn, or poll their processes.
+- One reproduction per run. Before arming, tell the user EXACTLY what to do in one short message ("restart the backend, refresh, add one item, then confirm"). Never ask them to reproduce again because you forgot a probe — plan first.
+- Two runs (buggy + clean) when comparison discriminates; ONE run when seeing the values is enough. Don't collect runs you won't read.
+- Stop analyzing the moment the evidence answers the session goal. State the root cause in 2–3 sentences, citing the probe payloads that prove it (e.g. "p1 shows the write stored categoryId: null; p2 shows the read filtered on 'work'"). Then go straight to cleanup.
+- Narrate each phase as you go, one line each: what you're instrumenting and why, what the run will tell you, what the timeline showed. The user should never wonder what you're doing.
 
 ## Probe conventions — markers are the ground truth
 

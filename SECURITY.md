@@ -66,6 +66,6 @@ These are documented limitations of the v1 design, not bugs:
 
 1. Run sessions only against workspaces you trust.
 2. End sessions when done — destruction is the feature.
-3. Keep Node and the package up to date (`agent-probe@latest`).
+3. Keep Node and the package up to date (`@k71n/agent-probe@latest`).
 4. On shared machines, prefer per-user accounts; the state directory is under
    your user profile.

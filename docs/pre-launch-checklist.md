@@ -11,7 +11,7 @@ Decided 2026-06-06: package name and `MARKER_TOKEN` are
 MARKER_TOKEN` permanently.
 
 - Residual sub-step: check name availability before first publish —
-  `npm view agent-probe` must return a 404/E404 ("not found" = available).
+  `agent-probe` was rejected as too similar to an existing package; the published name is the scoped `@k71n/agent-probe` (scoped names skip the similarity check). Tool/bin/markers stay `agent-probe`.
 - Done when: availability confirmed (or a scope/rename decision made and the
   suite re-run — the rename is mechanical via `src/constants.ts` +
   `package.json`).
@@ -54,7 +54,7 @@ MARKER_TOKEN` permanently.
 
 - Procedure:
   1. npmjs.com → sign in → profile menu → **Packages**.
-  2. If `agent-probe` does not exist yet: trusted publishing can create it
+  2. If `@k71n/agent-probe` does not exist yet: trusted publishing can create it
      on first publish IF your account allows it; otherwise bootstrap with a
      one-time manual `npm publish` from a built checkout (`npm login` first),
      then continue.
@@ -74,7 +74,7 @@ MARKER_TOKEN` permanently.
   3. Watch the `release` workflow: typecheck → test → lint → build →
      pack-install smoke → publish. All steps must be green.
   4. On a machine or container that has NEVER built this repo:
-     `npx agent-probe@0.1.0` — it should start and idle (stdio MCP server
+     `npx @k71n/agent-probe@0.1.0` — it should start and idle (stdio MCP server
      awaiting a client; Ctrl-C exits). Then add the MCP entry to a host and
      run the golden demo loop once for real.
 - Done when: the npm package page shows 0.1.0 with provenance, and the fresh

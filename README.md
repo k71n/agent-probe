@@ -55,7 +55,7 @@ One MCP config entry. Requires **Node >= 22.13** (the server tells you on stderr
 **Claude Code**
 
 ```sh
-claude mcp add agent-probe -- npx -y agent-probe@latest
+claude mcp add agent-probe -- npx -y @k71n/agent-probe@latest
 ```
 
 **Cursor** (`.cursor/mcp.json`)
@@ -65,13 +65,13 @@ claude mcp add agent-probe -- npx -y agent-probe@latest
   "mcpServers": {
     "agent-probe": {
       "command": "npx",
-      "args": ["-y", "agent-probe@latest"]
+      "args": ["-y", "@k71n/agent-probe@latest"]
     }
   }
 }
 ```
 
-Note that `npx` caches versions: use `@latest` as above, or pin a version.
+Note that `npx` caches versions: use `@latest` as above, or pin a version. The npm package is scoped (`@k71n/agent-probe`); the tool, bin, and probe markers are plain `agent-probe`.
 
 ### Try it: the golden demo
 

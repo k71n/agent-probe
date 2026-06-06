@@ -34,7 +34,7 @@ jobs:
       - name: pack-install smoke (npx-runnable, CI-approximated)
         run: |
           npm pack
-          TARBALL="$(ls agent-probe-*.tgz)"
+          TARBALL="$(ls k71n-agent-probe-*.tgz)"
           # shipped-artifact double-check at the last gate
           tar -tzf "$TARBALL" | grep -q "package/dist/assets/playbook.md" || {
             echo "::error::tarball is missing dist/assets/playbook.md"; exit 1; }
@@ -55,4 +55,4 @@ jobs:
           kill "$BIN_PID"
           echo "pack-install smoke: clean"
       - name: publish (OIDC — no token, provenance automatic)
-        run: npm publish
+        run: npm publish --access public

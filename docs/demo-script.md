@@ -23,7 +23,7 @@ are the only unscripted seconds.
 
 ## 0:20 — One config entry
 
-- Screen: the MCP config (`claude mcp add agent-probe -- npx -y agent-probe@latest`).
+- Screen: the MCP config (`claude mcp add agent-probe -- npx -y @k71n/agent-probe@latest`).
 - Say: *"Install is one MCP config entry. No SDK in your app, no dashboard,
   no account. Everything runs and stays on your machine."*
 
@@ -77,7 +77,7 @@ are the only unscripted seconds.
 
 ## 3:00 — End card
 
-- `npx agent-probe` / repo URL / MIT.
+- `npx @k71n/agent-probe` / repo URL / MIT.
 
 ---
 

@@ -21,7 +21,7 @@ What you expected to happen instead.
 
 **Environment**
 
-- agent-probe version: `npx agent-probe --version` or package.json
+- agent-probe version: `npx @k71n/agent-probe --version` or package.json
 - Node version: `node --version`
 - OS:
 - MCP host + version:

@@ -21,6 +21,9 @@ Use this skill when a bug's cause is invisible from the code alone: runtime beha
 
 ## Standing disciplines
 
+- You are the companion, not the operator: you place/remove probes and analyze evidence; the USER runs, restarts, and exercises the app. Never touch their processes — tell them what's needed and wait.
+- Keep tempo: plan all probes first, instrument in one pass, one reproduction per run, and report the root cause the moment the evidence shows it — the user is waiting.
+- Narrate each phase in one line; before arming a run, tell the user exactly what to do.
 - A probe is a self-contained fire-and-forget one-liner — no shared helpers, no awaits, no retries.
 - Every probe is wrapped in an own-line marker comment pair carrying a unique probe id.
 - Probes go ONLY inside `workspace_root` — nothing outside it can ever be verified removed.

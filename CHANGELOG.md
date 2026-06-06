@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-06-06
+
+### Changed
+
+- Playbook: the agent's role is now explicit — it is the debugging
+  *companion*, not the operator. It places/removes probes and analyzes
+  evidence; the user runs, restarts, and exercises the app. The agent never
+  starts, stops, or polls the user's processes — it says what's needed
+  (e.g. "restart the backend to load the probes") and waits.
+- Playbook: new "Tempo & communication" section — plan all probes before
+  editing, instrument in one pass (2–4 probes at one data boundary), one
+  reproduction per run with exact user instructions, stop analyzing the
+  moment the evidence answers, narrate each phase in one line. Field
+  feedback from the first real session: the loop should feel like minutes,
+  not a project.
+- Agent Skill: matching companion-role, tempo, and narration disciplines.
+
 ## [0.1.0] - 2026-06-06
 
 ### Added

@@ -1,6 +1,6 @@
 {
-  "name": "agent-probe",
-  "version": "0.1.0",
+  "name": "@k71n/agent-probe",
+  "version": "0.1.1",
   "description": "LLM-in-the-loop multi-service debugger - MCP server with leave-no-trace probe instrumentation",
   "type": "module",
   "license": "MIT",
