@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Golden Demo — Entries</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 3rem auto; }
+      form { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+      input { flex: 1; }
+      li { padding: 0.25rem 0; }
+      .empty { color: #888; font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <h1>Entries</h1>
+    <form id="entry-form">
+      <input id="title" placeholder="Title" required />
+      <select id="category">
+        <option value="work">work</option>
+        <option value="home">home</option>
+      </select>
+      <button type="submit">Save</button>
+    </form>
+    <ul id="entries"></ul>
+    <p id="status" class="empty"></p>
+    <script src="main.js"></script>
+  </body>
+</html>

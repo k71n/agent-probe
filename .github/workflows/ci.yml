@@ -1,0 +1,105 @@
+# CI: typecheck + tests on Node 24 LTS + current, plus the enforcement
+# backstops: stdout-purity and no-egress greps.
+# npm publish pipeline lives in release.yml -- not here.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ["24.x", "latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run lint
+
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: no-egress backstop (URL literals outside localhost allowlist)
+        run: |
+          if grep -rEn "https?://" src/ | grep -vE "127\.0\.0\.1|localhost"; then
+            echo "::error::Non-localhost URL literal found in src/ (no egress, ever)"
+            exit 1
+          fi
+          echo "no-egress: clean"
+      - name: stdout-purity backstop (no stdout writes outside MCP transport)
+        run: |
+          if grep -rEn "console\.log|process\.stdout\.write" src/ --include="*.ts" | grep -v "\.test\.ts"; then
+            echo "::error::stdout write found in src/ (stdout belongs to MCP framing)"
+            exit 1
+          fi
+          echo "stdout-purity: clean"
+
+  playbook-gate:
+    # The packaged prose assets (playbook + skill)
+    # must carry the injected tokens, never {{…}} placeholders. The built
+    # artifact IS the package (files: ["dist"]), so gating dist/ gates the
+    # publish.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: packaged playbook exists and is placeholder-free
+        run: |
+          if [ ! -f dist/assets/playbook.md ]; then
+            echo "::error::dist/assets/playbook.md missing — build-playbook.mjs did not run or failed silently"
+            exit 1
+          fi
+          if grep -q '{{MARKER_TOKEN}}' dist/assets/playbook.md; then
+            echo "::error::{{MARKER_TOKEN}} placeholder survived injection in dist/assets/playbook.md"
+            exit 1
+          fi
+          echo "playbook-gate: clean"
+      - name: packaged agent skill exists and is placeholder-free
+        run: |
+          if [ ! -f dist/assets/skill/SKILL.md ]; then
+            echo "::error::dist/assets/skill/SKILL.md missing — build-playbook.mjs did not run or failed silently"
+            exit 1
+          fi
+          if grep -q '{{' dist/assets/skill/SKILL.md; then
+            echo "::error::a placeholder survived injection in dist/assets/skill/SKILL.md"
+            exit 1
+          fi
+          echo "skill-gate: clean"
+      - name: npm pack ships the injected playbook
+        run: |
+          if ! npm pack --dry-run 2>&1 | grep -q "dist/assets/playbook.md"; then
+            echo "::error::npm pack does not include dist/assets/playbook.md"
+            exit 1
+          fi
+          echo "pack check: playbook ships"
+      - name: npm pack ships the injected agent skill
+        run: |
+          if ! npm pack --dry-run 2>&1 | grep -q "dist/assets/skill/SKILL.md"; then
+            echo "::error::npm pack does not include dist/assets/skill/SKILL.md"
+            exit 1
+          fi
+          echo "pack check: agent skill ships"
+      - name: npm pack excludes examples/
+        # files: ["dist"] makes this automatic today — the grep guards against
+        # someone widening `files` later.
+        run: |
+          if npm pack --dry-run 2>&1 | grep -q "examples/"; then
+            echo "::error::npm pack includes examples/ — the demo is repo-only"
+            exit 1
+          fi
+          echo "pack check: examples excluded"

@@ -1,0 +1,58 @@
+# Release: tag-triggered npm publish via OIDC trusted publishing.
+# No NPM_TOKEN secret: npmjs.com's Trusted Publisher config (repo + this
+# workflow filename) lets npm mint short-lived credentials and attach
+# provenance automatically — nothing to rotate or leak. One-time npmjs.com
+# setup lives in docs/pre-launch-checklist.md.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC token for npm trusted publishing
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: ensure npm >= 11.5.1 (trusted publishing floor; runner npm may lag)
+        run: |
+          npm install -g npm@latest
+          npm --version
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - name: pack-install smoke (npx-runnable, CI-approximated)
+        run: |
+          npm pack
+          TARBALL="$(ls agent-probe-*.tgz)"
+          # shipped-artifact double-check at the last gate
+          tar -tzf "$TARBALL" | grep -q "package/dist/assets/playbook.md" || {
+            echo "::error::tarball is missing dist/assets/playbook.md"; exit 1; }
+          tar -tzf "$TARBALL" | grep -q "package/dist/assets/skill/SKILL.md" || {
+            echo "::error::tarball is missing dist/assets/skill/SKILL.md"; exit 1; }
+          # install into a clean prefix and spawn the bin: a stdio MCP server
+          # idles awaiting a client — instant exit means broken bin/main/engines
+          PREFIX="$(mktemp -d)"
+          npm install -g --prefix "$PREFIX" "./$TARBALL"
+          "$PREFIX/bin/agent-probe" < /dev/null > /dev/null 2> stderr.log &
+          BIN_PID=$!
+          sleep 2
+          if ! kill -0 "$BIN_PID" 2>/dev/null; then
+            echo "::error::installed bin exited within 2s — broken package"
+            cat stderr.log
+            exit 1
+          fi
+          kill "$BIN_PID"
+          echo "pack-install smoke: clean"
+      - name: publish (OIDC — no token, provenance automatic)
+        run: npm publish

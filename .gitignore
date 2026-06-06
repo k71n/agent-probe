@@ -1,0 +1,6 @@
+# build output
+dist/
+*.tgz
+
+# dependencies
+node_modules/
