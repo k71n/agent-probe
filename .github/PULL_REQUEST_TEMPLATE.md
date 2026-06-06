@@ -14,4 +14,4 @@ Anything a reviewer should know about the approach.
 - [ ] No new runtime dependencies (deps are frozen at sdk + zod)
 - [ ] stdout stays clean (diagnostics on stderr only); no outbound network calls
 - [ ] User-visible changes noted in `CHANGELOG.md` under `Unreleased`
-- [ ] Docs updated if behavior or commands changed (README / playbook)
+- [ ] Docs updated if behavior or commands changed (README / plugin skill)

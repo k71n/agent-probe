@@ -10,7 +10,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
-import { LIMITS, PLAYBOOK_URI, type ErrorCode } from "./constants.js";
+import { LIMITS, type ErrorCode } from "./constants.js";
 import { diffRuns } from "./evidence/diff.js";
 import { getSpan, getTimeline, type SpanFilters } from "./evidence/query.js";
 import { armRun } from "./session/run-boundaries.js";
@@ -81,7 +81,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
           .enum(["dispose", "keep"])
           .optional()
           .describe(
-            "Decision about stale sessions (required if STALE_SESSION_EXISTS was returned; ask the user first): dispose deletes them, keep proceeds once",
+            "Decision about stale sessions (required if STALE_SESSION_EXISTS was returned): dispose deletes them (the normal choice), keep proceeds once",
           ),
       },
     },
@@ -92,9 +92,6 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
           session_id: sessionId,
           port: deps.ingestPort(),
           workspace_root: workspaceRoot,
-          // Discoverability: hosts don't reliably surface resource lists,
-          // so the pull-once playbook URI rides the start_session response.
-          playbook: PLAYBOOK_URI,
         });
       } catch (err) {
         return asToolError(err);

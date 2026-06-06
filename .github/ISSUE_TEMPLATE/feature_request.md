@@ -16,8 +16,8 @@ What you'd like to happen.
 **Fit with the project's invariants**
 Note: the tool surface is frozen at 9 tools, runtime deps are frozen, and the
 server never makes outbound connections (see CONTRIBUTING.md). Ideas that
-compose with the existing surface (response fields, playbook guidance,
-resources) are much easier to land than new tools.
+compose with the existing surface (response fields, plugin-skill guidance)
+are much easier to land than new tools.
 
 **Alternatives considered**
 Other approaches you've thought about, including "do it agent-side".

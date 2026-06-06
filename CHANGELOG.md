@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-06-06
+
+### Changed
+
+- **The guidance channel is now a plugin, not an MCP resource.** The
+  debugging workflow ships as an Agent Skill
+  (`plugin/skills/agent-probe/SKILL.md`) packaged with the MCP server config
+  as an installable plugin (Claude Code marketplace; Cursor/Codex via skill
+  copy + MCP config — see `plugin/README.md`). The skill is explicitly
+  invoked as a command, never auto-triggered, and is host-agnostic (open
+  Agent Skills format, bare tool names).
+- The skill is a facilitation upgrade over the old playbook: six narrated
+  phases (Frame → Instrument → Capture → Analyze → Verdict → Leave no
+  trace), with an explicit up-front hypothesis and a verdict that
+  reconstructs the bug's causal story from cited probe payloads.
+- Marker examples in the skill spell the token indirectly (`⟨token⟩`) so a
+  skill installed inside a workspace can never trip `verify_cleanup` /
+  `MARKERS_REMAIN` — pinned by tests and a CI self-scan gate.
+
+### Removed
+
+- The `playbook://probes` MCP resource, the `playbook` field on the
+  `start_session` response, the bundled prose templates (`assets/`), and the
+  build-time injection step (`build-playbook.mjs`). The server is pure
+  capability: 9 tools, nothing else. Hosts without skill support can still
+  drive the bare tools, but conventions now live in the plugin skill.
+
+## [0.1.2] - 2026-06-06
+
+### Changed
+
+- `INSTANCE_CONFLICT` hint no longer invites the agent to act on the holder
+  process — it now states the PID was already verified alive by the server
+  and directs the agent to hand the resolution to the user.
+- Playbook + Agent Skill: explicit ban on inspecting process state, PIDs, or
+  ports ("not even to double-check") — facts reported in tool errors are
+  pre-verified; agents act on hints, never re-verify them.
+
 ## [0.1.1] - 2026-06-06
 
 ### Changed

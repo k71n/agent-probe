@@ -14,12 +14,6 @@ export const TOOL_NAME = "agent-probe";
  */
 export const MARKER_TOKEN = "agent-probe";
 
-/**
- * The playbook resource URI. Advertised in the start_session
- * response and registered in server.ts — single-sourced here.
- */
-export const PLAYBOOK_URI = "playbook://probes";
-
 /** Stamped into each session DB via PRAGMA user_version for safe orphan inspection. */
 export const SCHEMA_VERSION = 1;
 

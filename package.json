@@ -1,6 +1,6 @@
 {
   "name": "@k71n/agent-probe",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "LLM-in-the-loop multi-service debugger - MCP server with leave-no-trace probe instrumentation",
   "type": "module",
   "license": "MIT",
@@ -14,13 +14,13 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node build-playbook.mjs",
+    "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run build",
     "dev": "tsx src/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src *.js *.mjs *.ts"
+    "lint": "eslint src *.js *.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",

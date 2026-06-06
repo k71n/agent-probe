@@ -31,8 +31,8 @@ are the only unscripted seconds.
 
 - Screen: the agent chat. Type the sentence: **"The form saves but the
   list never updates — find out why."**
-- Action: the agent starts a session, pulls the playbook, and edits
-  `api/server.mjs`.
+- Action: the agent-probe skill activates, the agent starts a session,
+  states its hypothesis, and edits `api/server.mjs`.
 - Screen: show the diff — own-line marker pairs wrapping single fire-and-forget
   lines on the write path and the read path.
 - Say: *"The agent places probes — comment-marked one-liners, inserted as

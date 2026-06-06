@@ -35,14 +35,15 @@ The hardest bugs are invisible from the code alone: a write succeeds, the depend
 - **Warnings surface on every tool response** — rejected events, truncations, and drops are reported to the agent; silence about dropped evidence would mislead the analysis
 
 ### Leave no trace
-- **Marker convention** — every probe is wrapped in own-line comment pairs (`// agent-probe-begin p1` … `// agent-probe-end p1`) that survive formatters and are mechanically removable
+- **Marker convention** — every probe is wrapped in own-line comment pairs (`-begin p1` … `-end p1`, each prefixed with the `agent-probe` token) that survive formatters and are mechanically removable
 - **Server-side cleanup verification** — `verify_cleanup` scans the workspace (git-aware; `node_modules/` and `.git/` always skipped) and returns exact file+line locations
 - **The close gate** — `end_session` is refused with `MARKERS_REMAIN` while markers exist; the override is explicit, user-owned, and always reported in the result
 - **Destructive close** — the session's SQLite file and lock are deleted; orphans from crashes are surfaced and disposed explicitly, never silently resumed
 
 ### Agent guidance, token-cheap
-- **Pull-once playbook** — conventions, the wire contract, probe strategy, and the removal ritual ship as an MCP resource (`playbook://probes`) read once per session
-- **Optional Agent Skill** — skill-capable hosts get progressive-disclosure triggering (~100 idle tokens); it routes to the playbook and is never required
+- **The workflow is an Agent Skill** — conventions, the wire contract, probe strategy, and the removal ritual ship as `plugin/skills/agent-probe/SKILL.md`: ~100 idle tokens of frontmatter, the full six-phase workflow loaded only when the user invokes it
+- **Explicitly invoked, never auto-triggered** — the skill runs as a command; it activates on the user's say-so, not on conversational drift
+- **Host-agnostic by construction** — plain SKILL.md (open Agent Skills format), bare tool names, no host-specific features; the same file installs into Claude Code, Cursor, Codex, and any skill-capable host
 
 ---
 
@@ -50,28 +51,35 @@ The hardest bugs are invisible from the code alone: a write succeeds, the depend
 
 ### Install
 
-One MCP config entry. Requires **Node >= 22.13** (the server tells you on stderr if yours is older — it uses the built-in `node:sqlite`).
+agent-probe is a **plugin**: one Agent Skill (the debugging workflow, invoked as a command) plus the MCP server (the 9 tools, run via `npx`). Requires **Node >= 22.13** (the server tells you on stderr if yours is older — it uses the built-in `node:sqlite`).
 
-**Claude Code**
+**Claude Code** — the repo is a plugin marketplace; skill and server wire up together:
 
 ```sh
-claude mcp add agent-probe -- npx -y @k71n/agent-probe@latest
+claude plugin marketplace add k71n/agent-probe
+claude plugin install agent-probe@agent-probe
 ```
 
-**Cursor** (`.cursor/mcp.json`)
+**Cursor**
 
-```json
-{
-  "mcpServers": {
-    "agent-probe": {
-      "command": "npx",
-      "args": ["-y", "@k71n/agent-probe@latest"]
-    }
-  }
-}
+```sh
+npx skills add k71n/agent-probe -a cursor                 # the skill
 ```
 
-Note that `npx` caches versions: use `@latest` as above, or pin a version. The npm package is scoped (`@k71n/agent-probe`); the tool, bin, and probe markers are plain `agent-probe`.
+then install the MCP server with one click ([deeplink](cursor://anysphere.cursor-deeplink/mcp/install?name=agent-probe&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBrNzFuL2FnZW50LXByb2JlQGxhdGVzdCJdfQ==)) — or add it to `.cursor/mcp.json` manually ([plugin/README.md](plugin/README.md)).
+
+**Codex**
+
+```sh
+npx skills add k71n/agent-probe -a codex                  # the skill
+codex mcp add agent-probe -- npx -y @k71n/agent-probe@latest   # the server
+```
+
+**Any other skill-capable host** — `npx skills add k71n/agent-probe` (the [skills CLI](https://github.com/vercel-labs/skills) auto-detects 70+ agents), then add `npx -y @k71n/agent-probe@latest` to your host's MCP config. Per-host detail: [plugin/README.md](plugin/README.md).
+
+**Bare MCP** (no skill support) still works — `claude mcp add agent-probe -- npx -y @k71n/agent-probe@latest` or the equivalent — but the agent won't know the probe conventions: the skill is where the workflow lives.
+
+Note that `npx` caches versions: use `@latest` as above, or pin a version. The npm package is scoped (`@k71n/agent-probe`); the plugin, tool, bin, and probe markers are plain `agent-probe`.
 
 ### Try it: the golden demo
 
@@ -88,7 +96,7 @@ Then tell your agent:
 
 What happens next:
 
-1. The agent starts a session and pulls the playbook once.
+1. The skill activates and the agent starts a goal-scoped session, stating its hypothesis out loud.
 2. It inserts marker-wrapped probe lines on both sides of the data boundary (write path + read path).
 3. You reproduce the bug twice — once failing, once working — while the agent captures both runs.
 4. The timeline names the root cause: the entry was **written with `categoryId: null`** while the list **filtered on a category** — a silent field-name mismatch between frontend and backend.
@@ -102,7 +110,7 @@ The surface is deliberately frozen at **9 tools**.
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `start_session` | `goal`, `workspace_root`, `stale?` | Open a Debug Session scoped to a stated goal. Returns `session_id`, the ingestion `port`, the echoed `workspace_root`, and the playbook URI. Refused with `STALE_SESSION_EXISTS` if orphans exist (resolve with `stale: "dispose"` or `"keep"`), or `INSTANCE_CONFLICT` if another live process holds the workspace. |
+| `start_session` | `goal`, `workspace_root`, `stale?` | Open a Debug Session scoped to a stated goal. Returns `session_id`, the ingestion `port`, and the echoed `workspace_root`. Refused with `STALE_SESSION_EXISTS` if orphans exist (resolve with `stale: "dispose"` or `"keep"`), or `INSTANCE_CONFLICT` if another live process holds the workspace. |
 | `start_run` | `tag?` | Arm a Run while the user reproduces the flow. With host elicitation support, waits for the user's confirmation and returns the closed run; otherwise returns `status: "open"` and `end_run` closes it. |
 | `end_run` | `tag?` | Close the open Run (a tag here overwrites one set at start). |
 | `list_runs` | — | Every run with tag, boundaries, and event count. |
@@ -153,10 +161,12 @@ The server assigns `ts_server` and a monotonic `seq` on arrival. Unknown extra k
 ### The idiom (JS/TS)
 
 ```ts
-// agent-probe-begin p1
+// ⟨token⟩-begin p1
 fetch(`http://127.0.0.1:${PORT}/events`, { method: "POST", body: JSON.stringify({ session_id: SID, probe_id: "p1", service: "api", file: "list.ts", line: 42, ts_probe: Date.now(), payload: { categoryId, rowCount } }) }).catch(() => {});
-// agent-probe-end p1
+// ⟨token⟩-end p1
 ```
+
+(`⟨token⟩` is literally `agent-probe` — spelled indirectly here so this very README never trips the cleanup scan when you debug a workspace containing it.)
 
 Markers are **own-line** comment pairs (they survive Prettier/ESLint), both carrying the probe id; the comment leader adapts to the language (`//`, `#`, `--`, `<!-- -->`). Anything that can POST JSON conforms — shell:
 
@@ -164,7 +174,7 @@ Markers are **own-line** comment pairs (they survive Prettier/ESLint), both carr
 curl -s -X POST http://127.0.0.1:$PORT/events -d "{\"session_id\":\"$SID\",\"probe_id\":\"p3\",\"service\":\"worker\",\"file\":\"job.sh\",\"line\":7,\"ts_probe\":$(date +%s%3N),\"payload\":{\"jobId\":\"$JOB\"}}" >/dev/null 2>&1 &
 ```
 
-The full conventions — probe strategy for silent write/read failures, the removal ritual, run protocol — live in the bundled playbook (`playbook://probes`), which agents pull once per session.
+The full conventions — probe strategy for silent write/read failures, the removal ritual, run protocol — live in the plugin's Agent Skill (`plugin/skills/agent-probe/SKILL.md`), loaded when the user invokes the workflow.
 
 ### Limits (enforced, not asserted)
 
@@ -180,13 +190,14 @@ The full conventions — probe strategy for silent write/read failures, the remo
 
 ```
         MCP host (Claude Code, Cursor, …)
+          + the Agent Skill (the workflow)
                       |
                stdio (JSON-RPC)            your services
                       |                  (web, api, worker)
             +---------v----------+               |
             |     MCP server     |        marker-wrapped
-            |  9 tools + the     |        one-line probes
-            |  playbook resource |               |
+            |  9 tools, nothing  |        one-line probes
+            |  else              |               |
             +---------+----------+      POST /events (fire-and-forget)
                       |                          |
         +-------------+--------------+   +-------v--------+
@@ -209,7 +220,7 @@ The full conventions — probe strategy for silent write/read failures, the remo
 
 ### How a session works
 
-1. **`start_session`** validates the workspace, takes a PID lockfile (one active session per workspace), creates a per-session SQLite file, and returns the ingestion port + playbook URI.
+1. **`start_session`** validates the workspace, takes a PID lockfile (one active session per workspace), creates a per-session SQLite file, and returns the ingestion port.
 2. **The agent instruments** — it inserts whole probe lines into your code, baking the session id and port in as literals. The server never edits your files.
 3. **Ingestion** replies `202` immediately, then parses, validates against the contract, applies caps, and flushes to SQLite once per event-loop tick in a single transaction. Events arriving while a run is open are attributed to it.
 4. **Analysis** runs entirely over the bounded query tools — one shared ordering comparator (`ts_probe`, then `seq`) backs the timeline, spans, and the run diff.
@@ -252,14 +263,14 @@ npm ci
 | `npm run test:watch` | Watch mode |
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
 | `npm run lint` | ESLint over the solution |
-| `npm run build` | `tsc` + inject prose assets into `dist/` |
+| `npm run build` | `tsc` (the plugin ships verbatim from the repo — no injection step) |
 
 ### Repository layout
 
 ```
 src/
   index.ts              entry point (Node version gate, then stdio server)
-  server.ts             MCP server wiring + the playbook resource
+  server.ts             MCP server wiring (pure capability — no guidance content)
   tools.ts              the 9 tool registrations (the ONE place tools exist)
   constants.ts          single source for names, limits, error codes
   logger.ts             stderr-only logging (stdout belongs to MCP framing)
@@ -268,13 +279,14 @@ src/
   evidence/             per-session SQLite store, timeline/span queries, run diff
   cleanup/              marker scanning, pairing, removal-range derivation
   integration/          cross-module flow tests + the golden-demo fixture
-assets/
-  playbook.md           the agent playbook (template; injected at build)
-  skill/SKILL.md        optional Agent Skill (template; injected at build)
+plugin/
+  .claude-plugin/       Claude Code plugin manifest
+  .mcp.json             MCP server config (npx the published package)
+  skills/agent-probe/   the Agent Skill — the debugging workflow itself
 examples/
   golden-demo/          runnable demo app with the staged silent-failure bug
-build-playbook.mjs      build-time placeholder injection (+ drift guards)
-.github/workflows/      ci.yml (tests, greps, packaging gates), release.yml (npm publish)
+.claude-plugin/         marketplace manifest (the repo installs as a plugin)
+.github/workflows/      ci.yml (tests, greps, plugin drift gates), release.yml (npm publish)
 ```
 
 ### Design rules the code enforces
@@ -282,7 +294,7 @@ build-playbook.mjs      build-time placeholder injection (+ drift guards)
 - **stdout is sacred** — it carries MCP framing only; all diagnostics go to stderr. Lint + CI grep enforce it.
 - **No egress** — the only networking is the localhost ingestion listener; net-client imports are lint-banned, URLs are CI-grepped.
 - **Frozen runtime deps** — `@modelcontextprotocol/sdk` + `zod`, nothing else.
-- **Single-sourced names** — the package name and marker token live in `src/constants.ts`; prose templates use placeholders injected at build, and CI fails on survivors.
+- **Single-sourced names** — the package name and marker token live in `src/constants.ts`; the plugin ships verbatim literals, and CI greps chain them back to the constants (including the self-scan invariant: no plugin file may match the cleanup marker pattern).
 - **Tools never touch SQL** — strict layering: tools → SessionManager → EvidenceStore.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full list and the PR process.

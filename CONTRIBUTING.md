@@ -49,12 +49,14 @@ that violate them will be asked to change, however good the intention:
    errors. The behavior-equivalence test is the gate.
 6. **Leave no trace.** Cleanup is verified server-side; `end_session` refuses
    while markers remain. Don't weaken the gate.
-7. **One source of truth for prose.** Probe conventions live in
-   `assets/playbook.md` (injected at build). The Agent Skill routes to it and
-   must never duplicate it — tests pin this.
+7. **One source of truth for prose.** Probe conventions and the debugging
+   workflow live in the plugin's Agent Skill
+   (`plugin/skills/agent-probe/SKILL.md`) — the server itself carries no
+   guidance content. The skill must never trip the cleanup marker scanner
+   (its examples spell the token indirectly) — tests and CI pin this.
 8. **Names are single-sourced** in `src/constants.ts`. Never hardcode the
-   package name or marker token; templates use `{{TOOL_NAME}}` /
-   `{{MARKER_TOKEN}}` placeholders.
+   package name or marker token in code; the plugin ships verbatim literals,
+   and CI greps chain them back to the constants.
 
 ## Testing
 

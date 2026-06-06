@@ -1,7 +1,7 @@
 /**
  * Golden demo end-to-end proof: the full loop —
  * instrument → reproduce → analyze → clean up — executed against the real
- * stack with the test playing the AGENT, following the shipped playbook.
+ * stack with the test playing the AGENT, following the shipped skill.
  *
  * Fixture discipline: examples/golden-demo/ is copied to a tmp dir and
  * NEVER instrumented in place; the tmp copy gets its own git repo so the
@@ -120,7 +120,7 @@ describe("full debugging loop over MCP", () => {
     );
     const sid = started.data.session_id;
 
-    // 2. probe BOTH sides of the data boundary (playbook strategy):
+    // 2. probe BOTH sides of the data boundary (skill strategy):
     //    write path = what was persisted; read path = what was filtered + result count
     const apiFile = join(demoRoot, "api", "server.mjs");
     instrument(

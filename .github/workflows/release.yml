@@ -35,11 +35,12 @@ jobs:
         run: |
           npm pack
           TARBALL="$(ls k71n-agent-probe-*.tgz)"
-          # shipped-artifact double-check at the last gate
-          tar -tzf "$TARBALL" | grep -q "package/dist/assets/playbook.md" || {
-            echo "::error::tarball is missing dist/assets/playbook.md"; exit 1; }
-          tar -tzf "$TARBALL" | grep -q "package/dist/assets/skill/SKILL.md" || {
-            echo "::error::tarball is missing dist/assets/skill/SKILL.md"; exit 1; }
+          # shipped-artifact double-check at the last gate: dist only — the
+          # plugin (skill + manifests) installs from the repo, never from npm
+          tar -tzf "$TARBALL" | grep -q "package/dist/index.js" || {
+            echo "::error::tarball is missing dist/index.js"; exit 1; }
+          if tar -tzf "$TARBALL" | grep -qE "plugin/|assets/"; then
+            echo "::error::tarball includes plugin/ or assets/ — both are repo-only"; exit 1; fi
           # install into a clean prefix and spawn the bin: a stdio MCP server
           # idles awaiting a client — instant exit means broken bin/main/engines
           PREFIX="$(mktemp -d)"

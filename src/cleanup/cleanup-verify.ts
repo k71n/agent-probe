@@ -113,7 +113,7 @@ export interface RemovalRange {
  * remover = agent, verifier = server); this helper only turns paired
  * markers into the ranges the agent deletes.
  *
- * The mechanical removal procedure (raw material for the playbook):
+ * The mechanical removal procedure (raw material for the skill):
  *   1. Scan the workspace (`scanWorkspace`).
  *   2. Per file, sort ranges by `start_line` DESCENDING and delete
  *      bottom-up, so earlier line numbers stay valid — deleting [10–12]

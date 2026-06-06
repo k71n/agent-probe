@@ -1,0 +1,13 @@
+{
+  "name": "agent-probe",
+  "owner": {
+    "name": "k71n"
+  },
+  "plugins": [
+    {
+      "name": "agent-probe",
+      "source": "./plugin",
+      "description": "Evidence-based, leave-no-trace debugging: places temporary probes in running code, captures runtime evidence across services, names the root cause, and verifiably cleans up after itself."
+    }
+  ]
+}

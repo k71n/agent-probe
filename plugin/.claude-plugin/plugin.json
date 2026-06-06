@@ -1,0 +1,10 @@
+{
+  "name": "agent-probe",
+  "description": "Evidence-based, leave-no-trace debugging: an MCP server your agent drives to place temporary probes in running code, capture runtime evidence across services, name the root cause, and verifiably clean up after itself.",
+  "version": "0.2.0",
+  "author": {
+    "name": "k71n"
+  },
+  "homepage": "https://github.com/k71n/agent-probe",
+  "license": "MIT"
+}

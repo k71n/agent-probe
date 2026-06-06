@@ -159,7 +159,7 @@ describe("behavior equivalence: ingestion server up vs down", () => {
       started.data.session_id,
     );
 
-    // Made structural: every inserted probe statement IS the playbook
+    // Made structural: every inserted probe statement IS the skill idiom
     // idiom — fire-and-forget, error-swallowed, single line, no retry. The
     // idiom is the mechanism; asserting it asserts the no-block/no-retry claim.
     const probeLines = readFileSync(apiFile, "utf8")

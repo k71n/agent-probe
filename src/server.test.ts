@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ERROR_CODES, MARKER_TOKEN, PLAYBOOK_URI } from "./constants.js";
-import { createServer, loadPlaybook } from "./server.js";
+import { ERROR_CODES } from "./constants.js";
+import { createServer } from "./server.js";
 import { SessionManager } from "./session/session-manager.js";
 
 let stateRoot: string;
@@ -74,39 +74,20 @@ describe("MCP server skeleton", () => {
   });
 });
 
-describe("playbook resource", () => {
-  it("is listed and serves injected, checklist-complete markdown", async () => {
+describe("pure-capability surface (the playbook resource died in 0.2.0)", () => {
+  it("the server advertises no resources — guidance lives in the plugin skill", async () => {
     const client = await connectedClient();
-    const { resources } = await client.listResources();
-    expect(resources.map((r) => r.uri)).toContain(PLAYBOOK_URI);
-
-    const read = await client.readResource({ uri: PLAYBOOK_URI });
-    const first = read.contents[0] as { mimeType?: string; text: string };
-    expect(first.mimeType).toBe("text/markdown");
-    // Zero placeholders served — this leg exercises the RUNTIME replacement
-    // on the repo template (dev mode); CI gates the built dist artifact.
-    expect(first.text).not.toContain("{{MARKER_TOKEN}}");
-    // The injected token appears in a marker example…
-    expect(first.text).toContain(`${MARKER_TOKEN}-begin`);
-    // …and the required content checklist is present (string assertions).
-    for (const required of [
-      `${MARKER_TOKEN}-end`,
-      "ts_probe",
-      "catch(() => {})",
-      "keepalive",
-      "workspace_root",
-      "write-path/read-path",
-      "bottom-up",
-      "verify_cleanup",
-      "MARKERS_REMAIN",
-      "unattributed",
-      "seq_tied",
-    ]) {
-      expect(first.text).toContain(required);
+    // No resources capability at all, or an empty list — either proves it.
+    const caps = client.getServerCapabilities();
+    if (caps?.resources !== undefined) {
+      const { resources } = await client.listResources();
+      expect(resources).toEqual([]);
+    } else {
+      expect(caps?.resources).toBeUndefined();
     }
   });
 
-  it("start_session advertises the playbook URI (pull-once discoverability)", async () => {
+  it("start_session returns only session facts — no guidance URIs", async () => {
     const client = await connectedClient();
     const result = await client.callTool({
       name: "start_session",
@@ -114,12 +95,8 @@ describe("playbook resource", () => {
     });
     expect(result.isError).toBeFalsy();
     const content = result.content as Array<{ type: string; text: string }>;
-    const envelope = JSON.parse(content[0]!.text) as { data: { playbook?: string } };
-    expect(envelope.data.playbook).toBe(PLAYBOOK_URI);
-  });
-
-  it("a missing playbook file degrades loudly, never crashes the server", () => {
-    expect(() => loadPlaybook(["/nonexistent/playbook.md"])).toThrowError(/playbook/i);
+    const envelope = JSON.parse(content[0]!.text) as { data: Record<string, unknown> };
+    expect(Object.keys(envelope.data).sort()).toEqual(["port", "session_id", "workspace_root"]);
   });
 });
 
@@ -132,7 +109,7 @@ describe("context-budget discipline", () => {
     expect(JSON.stringify(result).length / 4).toBeLessThanOrEqual(9000);
   });
 
-  it("no tool DESCRIPTION carries playbook content — guidance lives in the pull-once resource", async () => {
+  it("no tool DESCRIPTION carries skill content — guidance lives in the plugin skill", async () => {
     const client = await connectedClient();
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(9);

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agent-probe": {
+      "command": "npx",
+      "args": ["-y", "@k71n/agent-probe@latest"]
+    }
+  }
+}

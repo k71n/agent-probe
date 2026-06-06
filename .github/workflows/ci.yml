@@ -44,11 +44,51 @@ jobs:
           fi
           echo "stdout-purity: clean"
 
-  playbook-gate:
-    # The packaged prose assets (playbook + skill)
-    # must carry the injected tokens, never {{…}} placeholders. The built
-    # artifact IS the package (files: ["dist"]), so gating dist/ gates the
-    # publish.
+  plugin-gate:
+    # The plugin (skill + manifests) ships verbatim from the repo — no build
+    # injection. These greps chain its literals to src/constants.ts (the
+    # single source for names) and enforce the self-scan invariant: no
+    # plugin file may ever match the cleanup marker pattern, or a skill
+    # installed inside a workspace would jam end_session with MARKERS_REMAIN.
+    # (Deeper checks — frontmatter contract, content checklist — live in
+    # src/agent-skill.test.ts; this is the dependency-free backstop.)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: plugin literals match src/constants.ts
+        run: |
+          TOOL_NAME=$(sed -n 's/^export const TOOL_NAME = "\(.*\)";$/\1/p' src/constants.ts)
+          MARKER_TOKEN=$(sed -n 's/^export const MARKER_TOKEN = "\(.*\)";$/\1/p' src/constants.ts)
+          test -n "$TOOL_NAME" && test -n "$MARKER_TOKEN" || {
+            echo "::error::could not extract TOOL_NAME/MARKER_TOKEN from src/constants.ts"; exit 1; }
+          grep -q "^name: $TOOL_NAME$" plugin/skills/agent-probe/SKILL.md || {
+            echo "::error::plugin skill name drifted from TOOL_NAME ($TOOL_NAME)"; exit 1; }
+          grep -q "\"name\": \"$TOOL_NAME\"" plugin/.claude-plugin/plugin.json || {
+            echo "::error::plugin.json name drifted from TOOL_NAME ($TOOL_NAME)"; exit 1; }
+          grep -q "the word \`$MARKER_TOKEN\`" plugin/skills/agent-probe/SKILL.md || {
+            echo "::error::skill no longer states the marker token ($MARKER_TOKEN) literally"; exit 1; }
+          echo "plugin literals: coherent"
+      - name: no placeholders in shipped plugin files
+        run: |
+          if grep -rq '{{' plugin/; then
+            echo "::error::template placeholder found in plugin/ — it ships verbatim, no injection step exists"
+            exit 1
+          fi
+          echo "plugin placeholders: none"
+      - name: shipped prose never matches the cleanup marker scanner (self-scan invariant)
+        # plugin/ would jam end_session when installed inside a workspace
+        # (Cursor project skills); README/docs/examples would jam anyone
+        # dogfooding agent-probe on this repo itself. src/ is exempt — tests
+        # build marker strings from the constant deliberately.
+        run: |
+          MARKER_TOKEN=$(sed -n 's/^export const MARKER_TOKEN = "\(.*\)";$/\1/p' src/constants.ts)
+          if grep -rPn "${MARKER_TOKEN}-(begin|end)[ \t]+\S+" plugin/ README.md docs/ examples/ CONTRIBUTING.md CHANGELOG.md; then
+            echo "::error::a shipped file matches the cleanup marker pattern — it would jam end_session for any workspace containing it"
+            exit 1
+          fi
+          echo "self-scan: clean"
+
+  pack-gate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,48 +98,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: packaged playbook exists and is placeholder-free
-        run: |
-          if [ ! -f dist/assets/playbook.md ]; then
-            echo "::error::dist/assets/playbook.md missing — build-playbook.mjs did not run or failed silently"
-            exit 1
-          fi
-          if grep -q '{{MARKER_TOKEN}}' dist/assets/playbook.md; then
-            echo "::error::{{MARKER_TOKEN}} placeholder survived injection in dist/assets/playbook.md"
-            exit 1
-          fi
-          echo "playbook-gate: clean"
-      - name: packaged agent skill exists and is placeholder-free
-        run: |
-          if [ ! -f dist/assets/skill/SKILL.md ]; then
-            echo "::error::dist/assets/skill/SKILL.md missing — build-playbook.mjs did not run or failed silently"
-            exit 1
-          fi
-          if grep -q '{{' dist/assets/skill/SKILL.md; then
-            echo "::error::a placeholder survived injection in dist/assets/skill/SKILL.md"
-            exit 1
-          fi
-          echo "skill-gate: clean"
-      - name: npm pack ships the injected playbook
-        run: |
-          if ! npm pack --dry-run 2>&1 | grep -q "dist/assets/playbook.md"; then
-            echo "::error::npm pack does not include dist/assets/playbook.md"
-            exit 1
-          fi
-          echo "pack check: playbook ships"
-      - name: npm pack ships the injected agent skill
-        run: |
-          if ! npm pack --dry-run 2>&1 | grep -q "dist/assets/skill/SKILL.md"; then
-            echo "::error::npm pack does not include dist/assets/skill/SKILL.md"
-            exit 1
-          fi
-          echo "pack check: agent skill ships"
-      - name: npm pack excludes examples/
+      - name: npm pack excludes examples/ and plugin/
         # files: ["dist"] makes this automatic today — the grep guards against
-        # someone widening `files` later.
+        # someone widening `files` later. The plugin installs from the repo,
+        # never from npm.
         run: |
-          if npm pack --dry-run 2>&1 | grep -q "examples/"; then
-            echo "::error::npm pack includes examples/ — the demo is repo-only"
+          if npm pack --dry-run 2>&1 | grep -qE "examples/|plugin/"; then
+            echo "::error::npm pack includes examples/ or plugin/ — both are repo-only"
             exit 1
           fi
-          echo "pack check: examples excluded"
+          echo "pack check: examples and plugin excluded"

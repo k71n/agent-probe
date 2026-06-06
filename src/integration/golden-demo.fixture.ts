@@ -36,7 +36,7 @@ export function makeDemoCopy(): string {
 }
 
 /**
- * Instrument per the playbook's conventions: own-line marker pair, unique
+ * Instrument per the skill's conventions: own-line marker pair, unique
  * probe id, a self-contained fire-and-forget fetch one-liner with the real
  * session_id and ingest port baked in as literals, INSERTED as whole new
  * lines (never editing existing ones).

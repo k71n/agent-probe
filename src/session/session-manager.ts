@@ -150,10 +150,10 @@ export class SessionManager {
         throw new TypedToolError(
           ERROR_CODES.STALE_SESSION_EXISTS,
           `Stale debug session(s) found: ${listing}.`,
-          `Stale: ${listing}. Ask the user what to do, then re-call start_session with ` +
-            `stale: "dispose" to delete the stale evidence, or stale: "keep" to proceed and ` +
-            `leave it (it will surface again). Stale sessions can never be resumed - probes ` +
-            `bake in a dead session ID and port.`,
+          `Stale: ${listing}. Stale sessions can never be resumed - probes bake in a dead ` +
+            `session ID and port. Re-call start_session with stale: "dispose" to delete the ` +
+            `dead evidence (the normal choice), or stale: "keep" to proceed and leave it ` +
+            `(it will surface again).`,
         );
       }
       if (stale === "dispose") this.disposeOrphans(orphans);
@@ -444,7 +444,9 @@ export class SessionManager {
         throw new TypedToolError(
           ERROR_CODES.INSTANCE_CONFLICT,
           `Another instance is already debugging ${holder.workspace_root}.`,
-          `Held by PID ${holder.pid}. End that session (or stop that process) first; one session per workspace.`,
+          `Held by PID ${holder.pid} (already verified alive — do NOT inspect or kill it yourself). ` +
+            `Tell the user another session holds this workspace (likely another agent/editor window) ` +
+            `and let THEM close it there; then retry. One session per workspace.`,
         );
       }
       // dead PID (or our own) -> stale lock, reap it
